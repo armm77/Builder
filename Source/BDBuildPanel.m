@@ -14,6 +14,7 @@
 #import "BDProjectWindow.h"
 #import "BDProject.h"
 #import "BDResultsView.h"
+#import "BDTaskWatch.h"
 #import "BDWidgets.h"
 #import <DesktopKit/NXTAlert.h>
 
@@ -314,6 +315,7 @@
                                                        _cleaning ? @"Cleaning..." : @"Building..."]];
     @try {
         [_task launch];
+        BDWatchTask(_task);
     } @catch (NSException *exception) {
         [nc removeObserver:self name:nil object:_reader];
         [nc removeObserver:self name:nil object:_task];

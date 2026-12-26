@@ -12,6 +12,7 @@
 
 #import "BDDebugger.h"
 #import "BDBreakpoints.h"
+#import "BDTaskWatch.h"
 #import "BDTerminal.h"
 #include <signal.h>
 #include <unistd.h>
@@ -133,6 +134,7 @@ static NSString *BDQuoted(NSString *text) {
     [nc addObserver:self selector:@selector(_terminated:) name:NSTaskDidTerminateNotification object:_task];
     @try {
         [_task launch];
+        BDWatchTask(_task);
     } @catch (NSException *exception) {
         [nc removeObserver:self];
         _task = nil;
