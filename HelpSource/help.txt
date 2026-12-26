@@ -1,0 +1,84 @@
+= Getting Started
+* Intro | Introducing Builder
+Builder manages the files of a GNUstep or NEXTSPACE program: it edits them, builds them, and takes you to the errors. It works like Project Builder, and it goes together with Designer, which draws the interface.
+
+A project is a folder with the file PB.project, which lists its files and attributes. From it Builder writes a GNUmakefile, so the project can also be built with gmake in a Terminal.
+
+To get help on a task, choose it in the list at the left of this panel.
+* Projects | Creating and opening projects
+Choose Project > New, choose the type of project and type a name: that is the name of the new folder. An Application has a main menu and a window ready to run. The other types are Framework, Library, Loadable Bundle, Palette (of Designer), Tool, and Aggregate, that has only other projects inside.
+
+Project > Open opens the PB.project file of another one. A source file opened from the Workspace opens its project too, when there is no other open. Tools > Loaded Projects lists the ones that are open.
+
+Do not change the GNUmakefile: Builder writes it again each time the project changes. Put your own settings in GNUmakefile.preamble and your own rules in GNUmakefile.postamble.
+
+Builder also opens the projects made with Project Builder in OPENSTEP. It keeps in PB.project what belongs to OPENSTEP and Windows, and writes the GNUmakefile of each project and subproject when it builds. A text with accents is read, and saved, with the encoding it had. The interfaces (.nib) must be converted: double-click one to open it in Designer and save it. From then on the project is built with the .gorm that is beside the .nib.Getting Started
+* Files | Adding and removing files
+Project > Add Files adds files to the project. A file from another folder is copied into the project; Builder chooses its category by its extension.
+
+File > New in Project makes a new file; for a class it makes the .m and its .h. File > Rename changes the name of the selected file. Project > Remove Files takes the selected files out of the project; they stay on the disk.
+
+* Subprojects | Projects inside a project
+Project > New Subproject makes a project inside the selected one, and Add Subprojects adds one that exists; one from another folder is copied. They are in the category Subprojects: select one there to see its files, and to add files to it. The inspector shows the attributes of the selected one.
+
+The files of a Component are linked into the project that has it. The subprojects of the other types are built before the project, and it is linked with its libraries and frameworks. Building always builds all of them.
+
+Remove Files, with a subproject selected, takes it out of the project; its folder stays on the disk.
+
+= Editing
+* Browsing | Browsing the project
+The browser shows the categories, the files, and the classes, methods and functions of the selected file. Click a file to edit it, and a method to go to it. A yellow arrow means that the file is loaded, and a red one that it has changes that are not saved.
+
+Double-click an interface to open it in Designer. An image is shown in the window.
+
+File > View > Maximize hides the browser, Split shows two parts of the file, and Tear Off opens the file in a window of its own. File > Open Quickly opens a file of the project or a header of the system by its name.
+* Text | Editing text
+A new line begins under the text of the one before. The commands of Edit > Indentation work on the lines of the selection: Indent places them by the braces around them, and Shift Left and Shift Right move them one level. Compress Whitespace leaves one space where there are many. Expand Message Expression puts each argument of a message in a line, aligned by the colons.
+
+Edit > Find looks for text in the file. Line Number goes to a line, and Man Page shows the page of the manual of a function.
+
+Info > Preferences sets the font, the width of the indentation and whether it has tabs, and the colors.
+* Find | Finding in the project
+The Project Find panel looks in all the files of the project. Definitions finds where a class, method, function, type or macro is defined; References, where a name is used, without comments and strings; Text, any text; and Regular Expr, a regular expression.
+
+Select a name and choose one of the commands of Tools > Project Find to look for it. Click a match to go to it.
+
+The Replace button changes all the matches. The files are changed but not saved, so you can review them and undo each one. With a regular expression, $1 is the first group.
+* WhatIs | Finding out what a name is
+Click the book in the tool bar and then a word in the text: Builder goes to where it is defined, in the project or in the headers of the system, or shows its page of the manual.
+
+It uses an index, that is made when the project opens. The commands of Tools > Indexer index the project or the current file again, and Purge Indices empties it. In Info > Preferences, the page Indexing sets whether it is made on opening and whether it has the headers of the system.
+* Loaded | Loaded files
+Tools > Loaded Files > Show Panel lists the files that are open, by the time they were viewed or by name. A red sign marks those with changes. Next File and Previous File go through them.
+
+= Building
+* Build | Building the project
+Click the hammer to show the Project Build panel, and the hammer there to build. The button becomes a stop sign while it builds. The upper list has the errors and warnings of each file: click one to go to its line. The lower part has all the messages.
+
+The broom removes what was built. The check mark shows the options: the target, arguments for gmake, and whether to continue after an error.
+
+If there are files with changes, Builder asks whether to save them first; Preferences can make it save them without asking.
+* Inspector | Setting the attributes
+Tools > Inspector has three pages.
+
+Build Attributes holds the folders where headers, libraries and frameworks are looked for, the flags of the compiler and the linker, and where the product is installed and built.
+
+Project Attributes holds the name, the language, the main interface, and the icons of the application and of its documents. Drop an image on the well to make it the icon.
+
+File Attributes is about the selected file: whether a resource is localizable, and whether a header is installed with a library or framework.
+
+= Running
+* Launch | Running the program
+Click the button with the screen to show the Launch panel, and the first button there to run the program. It becomes a stop sign: click it to end the program, and click it again if it does not. What the program writes is in the panel, and what you type there goes to it when you press Return.
+
+The check mark shows the options. Executables chooses the program, Environment sets its arguments and environment variables, and Directories has folders where the debugger looks for sources.
+* Debug | Debugging the program
+The spray can starts and ends the debugger, that is lldb. A margin appears at the left of the sources. Click it to put a breakpoint at a line, click the breakpoint to turn it off and on, and drag it out to remove it.
+
+The right arrow runs the program. When it stops, a red arrow shows the line. The next buttons continue or pause, go to the next line, and go into the function that is called.
+
+The last three show a value: select a variable or an expression in the source and click Print Value, Print Contents of Pointer, or Print Object, that shows its description. When the program is stopped you can also type the commands of lldb in the panel.
+
+The gear shows the functions that were called: click one to see its source and its variables. Its second page lists the breakpoints.
+
+The lldb of FreeBSD 15 cannot call functions of the program, so Print Object does not work with it. Builder uses the lldb of the llvm package when it is installed. To use another one: defaults write Builder BDDebugger path.

@@ -1,0 +1,72 @@
+{
+    ApplicationName = "Builder";
+    ApplicationDescription = "Project manager for GNUstep";
+    ApplicationRelease = "0.1.0";
+    Copyright = "Andres Morales \U00a9 2020-2026";
+    CopyrightDescription = "GNU General Public License.";
+    /* The credits of the Info Panel: each section, its heading and its lines. */
+    BDCredits = (
+        ( "Engineering", "Andres Morales" ),
+        ( "Visual Interface Design", "After Project Builder 4.2,", "by NeXT Software, Inc." ),
+        ( "Built with", "GNUstep", "NEXTSPACE" )
+    );
+    NSExecutable = "Builder";
+    NSPrincipalClass = "NSApplication";
+    /* The icons are Project Builder's, from NeXTImages/ (optional). */
+    NSTypes = (
+        {
+            NSName = "PBProjectFileType";
+            NSHumanReadableName = "Project";
+            NSUnixExtensions = ( "project" );
+            NSRole = "Editor";
+            NSIcon = "projfile.tiff";
+        },
+        {
+            NSName = "ObjCSourceFileType";
+            NSHumanReadableName = "Objective-C Source";
+            NSUnixExtensions = ( "m", "mm" );
+            NSRole = "Editor";
+            NSIcon = "mfile.tiff";
+        },
+        {
+            NSName = "HeaderFileType";
+            NSHumanReadableName = "Header";
+            NSUnixExtensions = ( "h", "hh", "hpp" );
+            NSRole = "Editor";
+            NSIcon = "hfile.tiff";
+        },
+        {
+            NSName = "CSourceFileType";
+            NSHumanReadableName = "C Source";
+            NSUnixExtensions = ( "c", "cc", "cpp", "cxx" );
+            NSRole = "Editor";
+            NSIcon = "cfile.tiff";
+        },
+        /* Builder edits these too, but the Workspace does not choose it for them:
+           they belong to other applications as well. */
+        {
+            NSName = "StringsFileType";
+            NSHumanReadableName = "Strings";
+            NSUnixExtensions = ( "strings" );
+            NSRole = "None";
+        },
+        {
+            NSName = "PropertyListFileType";
+            NSHumanReadableName = "Property List";
+            NSUnixExtensions = ( "plist" );
+            NSRole = "None";
+        },
+        {
+            NSName = "RTFFileType";
+            NSHumanReadableName = "Rich Text";
+            NSUnixExtensions = ( "rtf" );
+            NSRole = "None";
+        },
+        {
+            NSName = "AssemblerFileType";
+            NSHumanReadableName = "Assembler Source";
+            NSUnixExtensions = ( "s" );
+            NSRole = "None";
+        }
+    );
+}

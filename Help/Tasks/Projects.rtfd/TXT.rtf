@@ -1,0 +1,19 @@
+{\rtf0\ansi{\fonttbl\f0\fswiss Helvetica;}
+\paperw9840
+\paperh8400
+\margl120
+\margr120
+{\colortbl;\red0\green0\blue0;}
+\pard\li360\f0\b\fs36 Creating and opening projects\b0\fs24 \
+\
+Choose Project > New, choose the type of project and type a name: that is the name of the new folder. An Application has a main menu and a window ready to run. The other types are Framework, Library, Loadable Bundle, Palette (of Designer), Tool, and Aggregate, that has only other projects inside. 
+\
+\
+Project > Open opens the PB.project file of another one. A source file opened from the Workspace opens its project too, when there is no other open. Tools > Loaded Projects lists the ones that are open. 
+\
+\
+Do not change the GNUmakefile: Builder writes it again each time the project changes. Put your own settings in GNUmakefile.preamble and your own rules in GNUmakefile.postamble. 
+\
+\
+Builder also opens the projects made with Project Builder in OPENSTEP. It keeps in PB.project what belongs to OPENSTEP and Windows, and writes the GNUmakefile of each project and subproject when it builds. A text with accents is read, and saved, with the encoding it had. The interfaces (.nib) must be converted: double-click one to open it in Designer and save it. From then on the project is built with the .gorm that is beside the .nib.Getting Started 
+}

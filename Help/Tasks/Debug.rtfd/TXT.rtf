@@ -1,0 +1,22 @@
+{\rtf0\ansi{\fonttbl\f0\fswiss Helvetica;}
+\paperw9840
+\paperh8400
+\margl120
+\margr120
+{\colortbl;\red0\green0\blue0;}
+\pard\li360\f0\b\fs36 Debugging the program\b0\fs24 \
+\
+The spray can starts and ends the debugger, that is lldb. A margin appears at the left of the sources. Click it to put a breakpoint at a line, click the breakpoint to turn it off and on, and drag it out to remove it. 
+\
+\
+The right arrow runs the program. When it stops, a red arrow shows the line. The next buttons continue or pause, go to the next line, and go into the function that is called. 
+\
+\
+The last three show a value: select a variable or an expression in the source and click Print Value, Print Contents of Pointer, or Print Object, that shows its description. When the program is stopped you can also type the commands of lldb in the panel. 
+\
+\
+The gear shows the functions that were called: click one to see its source and its variables. Its second page lists the breakpoints. 
+\
+\
+The lldb of FreeBSD 15 cannot call functions of the program, so Print Object does not work with it. Builder uses the lldb of the llvm package when it is installed. To use another one: defaults write Builder BDDebugger path. 
+}
