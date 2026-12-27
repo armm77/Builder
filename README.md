@@ -11,7 +11,7 @@ This application is intended to be a recreation of **Project Builder** 4.2, crea
 
 * **Projects:** Application, Framework, Library, Loadable Bundle, Palette, Tool, Component and Aggregate, with subprojects inside other ones. Builder writes the `GNUmakefile` from the project.
 * **Browser:** categories, files, and the classes, methods and functions of each file.
-* **Editor:** syntax colors, indentation, undo for each file, two views of a file, windows of its own; any font, light and dark themes, line numbers, matching brackets, commands for lines.
+* **Editor:** syntax colors, indentation, undo for each file, two views of a file, windows of its own; any font, light and dark themes, line numbers, matching brackets, commands for lines, and saving by time for who wants it.
 * **Completion:** names, messages and their arguments, while you type.
 * **Checking:** errors and warnings while you type, with the fixes that the compiler proposes.
 * **Project Find:** definitions, references, text and regular expressions, with replacing.

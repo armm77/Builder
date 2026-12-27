@@ -22,9 +22,9 @@ static NSString *const kOtherFont = @"Other...";
     NSPanel *_panel;
     NSPopUpButton *_pages, *_fonts, *_theme;
     NSMutableArray<NSView *> *_pageViews;
-    NSTextField *_size, *_width;
+    NSTextField *_size, *_width, *_minutes;
     NSMatrix *_indent, *_order;
-    NSButton *_colours, *_save, *_opening, *_headers;
+    NSButton *_colours, *_save, *_autosave, *_opening, *_headers;
     NSArray<NSButton *> *_code;    // in the order of BDCodeKeys
 }
 
@@ -36,7 +36,7 @@ static NSString *const kOtherFont = @"Other...";
         @"BDIndentWidth" : @4, @"BDIndentWithTabs" : @NO, @"BDColourSyntax" : @YES,
         @"BDTheme" : @"Light", @"BDLineNumbers" : @YES, @"BDCurrentLine" : @YES, @"BDUsesOfWord" : @YES,
         @"BDCompletesCode" : @YES, @"BDChecksSyntax" : @YES, @"BDClosesBrackets" : @YES,
-        @"BDSaveBeforeBuilding" : @NO, @"BDSymbolOrder" : @0,
+        @"BDSaveBeforeBuilding" : @NO, @"BDAutosave" : @NO, @"BDAutosaveMinutes" : @5, @"BDSymbolOrder" : @0,
         @"BDIndexOnOpening" : @YES, @"BDIndexHeaders" : @YES }];
 }
 
@@ -62,6 +62,8 @@ static NSUserDefaults *BDDefaults(void) { return [NSUserDefaults standardUserDef
 + (BOOL)checksSyntax { return [BDDefaults() boolForKey:@"BDChecksSyntax"]; }
 + (BOOL)closesBrackets { return [BDDefaults() boolForKey:@"BDClosesBrackets"]; }
 + (BOOL)savesBeforeBuilding { return [BDDefaults() boolForKey:@"BDSaveBeforeBuilding"]; }
+static NSInteger BDMinutes(void) { return MAX(1, MIN(60, [BDDefaults() integerForKey:@"BDAutosaveMinutes"])); }
++ (NSInteger)autosaveMinutes { return [BDDefaults() boolForKey:@"BDAutosave"] ? BDMinutes() : 0; }
 + (BOOL)indexesOnOpening { return [BDDefaults() boolForKey:@"BDIndexOnOpening"]; }
 + (BOOL)indexesHeaders { return [BDDefaults() boolForKey:@"BDIndexHeaders"]; }
 + (BDSymbolOrder)symbolOrder { return [BDDefaults() integerForKey:@"BDSymbolOrder"]; }
@@ -131,14 +133,14 @@ static BDPreferences *shared;
     BDFlippedView *content = [[BDFlippedView alloc] initWithFrame:r];
     [_panel setContentView:content];
     _pages = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(74, 8, 160, 20) pullsDown:NO];
-    [_pages addItemsWithTitles:@[ @"Editing", @"Code", @"Building", @"Browser", @"Indexing" ]];
+    [_pages addItemsWithTitles:@[ @"Editing", @"Code", @"Building", @"Browser", @"Indexing", @"Saving" ]];
     [_pages setTarget:self];
     [_pages setAction:@selector(_showPage:)];
     [content addSubview:_pages];
     [content addSubview:[BDWidgets lineAt:35 width:308]];
 
     _pageViews = [NSMutableArray array];
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 6; i++) {
         BDFlippedView *page = [[BDFlippedView alloc] initWithFrame:NSMakeRect(0, 40, 308, 238)];
         [content addSubview:page];
         [_pageViews addObject:page];
@@ -204,6 +206,12 @@ static BDPreferences *shared;
     [in addSubview:_opening];
     _headers = [self _switchWithTitle:@"Index the system headers too" frame:NSMakeRect(14, 9, 210, 18)];
     [in addSubview:_headers];
+    in = [[self _boxWithTitle:@"While Editing" frame:NSMakeRect(34, 8, 240, 56) in:_pageViews[5]] contentView];
+    _autosave = [self _switchWithTitle:@"Save the files every" frame:NSMakeRect(8, 11, 130, 18)];
+    [in addSubview:_autosave];
+    _minutes = [self _fieldWithFrame:NSMakeRect(140, 10, 32, 21)];
+    [in addSubview:_minutes];
+    [in addSubview:[BDWidgets labelWithText:@"minutes" frame:NSMakeRect(176, 11, 56, 17) alignment:NSLeftTextAlignment]];
     [_panel center];
     [self _showPage:nil];
 }
@@ -270,6 +278,8 @@ static BDPreferences *shared;
     [_order selectCellAtRow:[BDPreferences symbolOrder] column:0];
     [_colours setState:[BDPreferences coloursSyntax] ? NSOnState : NSOffState];
     [_save setState:[BDPreferences savesBeforeBuilding] ? NSOnState : NSOffState];
+    [_autosave setState:[BDPreferences autosaveMinutes] ? NSOnState : NSOffState];
+    [_minutes setIntegerValue:BDMinutes()];
     [_opening setState:[BDPreferences indexesOnOpening] ? NSOnState : NSOffState];
     [_headers setState:[BDPreferences indexesHeaders] ? NSOnState : NSOffState];
     [_theme selectItemWithTitle:[BDTheme current].name];
@@ -292,10 +302,13 @@ static BDPreferences *shared;
     if ([_theme titleOfSelectedItem]) [defaults setObject:[_theme titleOfSelectedItem] forKey:@"BDTheme"];
     for (NSUInteger i = 0; i < [_code count]; i++) [defaults setBool:[_code[i] state] == NSOnState forKey:BDCodeKeys()[i]];
     [defaults setBool:[_save state] == NSOnState forKey:@"BDSaveBeforeBuilding"];
+    [defaults setBool:[_autosave state] == NSOnState forKey:@"BDAutosave"];
+    if ([_minutes integerValue] > 0) [defaults setInteger:[_minutes integerValue] forKey:@"BDAutosaveMinutes"];
     [defaults setBool:[_opening state] == NSOnState forKey:@"BDIndexOnOpening"];
     [defaults setBool:[_headers state] == NSOnState forKey:@"BDIndexHeaders"];
     [_size setIntegerValue:(NSInteger)[[BDPreferences font] pointSize]];
     [_width setIntegerValue:[BDPreferences indentWidth]];
+    [_minutes setIntegerValue:BDMinutes()];
     [defaults synchronize];
     [[NSNotificationCenter defaultCenter] postNotificationName:BDPreferencesDidChangeNotification object:nil];
 }

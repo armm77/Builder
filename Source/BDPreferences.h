@@ -39,6 +39,8 @@ typedef NS_ENUM(NSInteger, BDSymbolOrder) { BDSymbolsByPosition, BDSymbolsByName
 + (BOOL)checksSyntax;
 + (BOOL)closesBrackets;
 + (BOOL)savesBeforeBuilding;
+/// The files with changes are saved each so many minutes; 0 when they are not.
++ (NSInteger)autosaveMinutes;
 + (BDSymbolOrder)symbolOrder;
 /// The files of a project are indexed when it is opened.
 + (BOOL)indexesOnOpening;

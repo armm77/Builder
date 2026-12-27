@@ -39,6 +39,8 @@ Edit > Find looks for text in the file. Line Number goes to a line, and Man Page
 
 Info > Preferences sets the font, the width of the indentation and whether it has tabs, the colors, and a light or a dark theme for the text. The list of fonts has those of a fixed width; Other opens the Font panel, with all of them.
 
+The Saving page of Preferences can save the files with changes each so many minutes. A new file without a name, and one that another application has changed or removed, are left for File > Save, that asks; nothing is saved during a build.
+
 The commands of Edit > Code comment the lines of the selection, duplicate them, and move them up and down.
 * Code | Completing and checking code
 While you type, a list shows what may follow: names, and the messages of an object after a space. Choose with the arrows and press Return or Tab; Escape closes it. Escape, or Edit > Code > Complete, also shows it at any time.

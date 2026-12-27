@@ -79,6 +79,7 @@ static NSString *const kSubprojects = @"SUBPROJECTS";
     BOOL _checking;
     BDCompiler *_compiler;
     BOOL _saysProblem;
+    NSTimer *_autosave;
     BOOL _placed;    // the window is where it was, and what changes is kept
 }
 
@@ -122,6 +123,8 @@ static NSString *const kSubprojects = @"SUBPROJECTS";
         [nc addObserver:self selector:@selector(_placeChanged:) name:BDEditorPlaceDidChangeNotification object:nil];
         [nc addObserver:self selector:@selector(_projectChanged:) name:BDProjectDidChangeNotification object:nil];
         [nc addObserver:self selector:@selector(_projectChanged:) name:BDPreferencesDidChangeNotification object:nil];
+        [nc addObserver:self selector:@selector(_setAutosave) name:BDPreferencesDidChangeNotification object:nil];
+        [self _setAutosave];
         [nc addObserver:self selector:@selector(_activated:) name:NSApplicationDidBecomeActiveNotification object:nil];
         if ([BDPreferences indexesOnOpening]) [self performSelector:@selector(indexProject:) withObject:nil afterDelay:0.5];
     }
@@ -353,6 +356,8 @@ static NSString *const kSubprojects = @"SUBPROJECTS";
         [self _closeTorn:torn];
         return;
     }
+    [_autosave invalidate];    // it retains the window
+    _autosave = nil;
     [self _savePlace];
     for (BDTornWindow *each in [_torn copy]) {
         [self _closeTorn:each];
@@ -885,6 +890,30 @@ static NSString *const kSubprojects = @"SUBPROJECTS";
     }
     NXTRunAlertPanel(@"Save", @"%@ could not be written.", @"OK", nil, nil, editor.path);
     return NO;
+}
+
+- (void)_setAutosave {
+    NSTimeInterval seconds = 60 * [BDPreferences autosaveMinutes];
+    if (_autosave ? [_autosave timeInterval] == seconds : !seconds) return;
+    [_autosave invalidate];
+    _autosave = seconds ? [NSTimer scheduledTimerWithTimeInterval:seconds target:self selector:@selector(_autosave:)
+                                                         userInfo:nil repeats:YES] : nil;
+}
+
+// It never asks: what needs an answer is left for the Save command.
+- (void)_autosave:(NSTimer *)timer {
+    if (_buildPanel.building) return;    // the compiler may be reading them
+    NSMutableArray *saved = [NSMutableArray array], *left = [NSMutableArray array];
+    for (BDEditor *editor in [self _modifiedEditors]) {
+        if (editor.untitled) continue;
+        BOOL safe = !editor.changedOnDisk && [[NSFileManager defaultManager] fileExistsAtPath:editor.path];
+        [safe && [editor save] ? saved : left addObject:[editor.path lastPathComponent]];
+    }
+    if ([left count]) {
+        [self _say:[NSString stringWithFormat:@"Not saved automatically: %@", [left componentsJoinedByString:@", "]]];
+    } else if ([saved count]) {
+        [self _say:[NSString stringWithFormat:@"%@ saved automatically.", [saved componentsJoinedByString:@", "]]];
+    }
 }
 
 - (BOOL)saveModifiedFilesFor:(NSString *)purpose {
