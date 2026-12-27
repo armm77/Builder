@@ -11,6 +11,7 @@
 */
 
 #import "BDWidgets.h"
+#import <objc/runtime.h>
 
 @implementation BDWidgets
 
@@ -115,6 +116,43 @@
     NSRectClip(NSMakeRect(NSMinX(frame), NSMinY(frame), NSWidth(frame) - right, NSHeight(frame)));
     [text drawAtPoint:NSMakePoint(NSMinX(frame) + 3, floor(NSMidY(frame) - height / 2)) withAttributes:attrs];
     [NSGraphicsContext restoreGraphicsState];
+}
+
+@end
+
+#pragma mark The groove of the scrollers
+
+// The theme of NEXTSPACE draws it only with the cairo backend. With another one
+// nothing did, and what the knob was before stayed there.
+@interface NSScroller (BDGroove)
+@end
+
+@implementation NSScroller (BDGroove)
+
++ (void)load {
+    method_exchangeImplementations(class_getInstanceMethod(self, @selector(drawKnobSlotInRect:highlight:)),
+                                   class_getInstanceMethod(self, @selector(bd_drawKnobSlotInRect:highlight:)));
+}
+
+static NSBitmapImageRep *BDGroove(NSInteger width, NSInteger height) {
+    static NSBitmapImageRep *last;
+    if ([last pixelsWide] == width && [last pixelsHigh] == height) return last;
+    last = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:width pixelsHigh:height bitsPerSample:8
+                                              samplesPerPixel:3 hasAlpha:NO isPlanar:NO
+                                               colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:width * 3 bitsPerPixel:24];
+    unsigned char *data = [last bitmapData];
+    for (NSInteger y = 0; y < height; y++) {
+        for (NSInteger x = 0; x < width; x++) memset(data + (y * width + x) * 3, (x + y) % 2 ? 0xaa : 0x55, 3);
+    }
+    return last;
+}
+
+- (void)bd_drawKnobSlotInRect:(NSRect)rect highlight:(BOOL)flag {
+    if (!NSIsEmptyRect(rect) && ![[[NSGraphicsContext currentContext] className] isEqualToString:@"CairoContext"]) {
+        rect = NSIntegralRect(rect);
+        [BDGroove((NSInteger)NSWidth(rect), (NSInteger)NSHeight(rect)) drawInRect:rect];
+    }
+    [self bd_drawKnobSlotInRect:rect highlight:flag];    // that of GNUstep and the theme
 }
 
 @end
