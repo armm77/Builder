@@ -16,6 +16,7 @@
 #import "BDResultsView.h"
 #import "BDBreakpoints.h"
 #import "BDBuildPanel.h"
+#import "BDCompiler.h"
 #import "BDEditor.h"
 #import "BDFindPanel.h"
 #import "BDIndex.h"
@@ -25,6 +26,7 @@
 #import "BDLoadedFilesPanel.h"
 #import "BDPanels.h"
 #import "BDPreferences.h"
+#import "BDTheme.h"
 #import "BDWidgets.h"
 #import <DesktopKit/NXTAlert.h>
 #import <DesktopKit/NXTOpenPanel.h>
@@ -75,6 +77,9 @@ static NSString *const kSubprojects = @"SUBPROJECTS";
     NSMutableDictionary<NSString *, NSArray *> *_symbols;     // of files not open
     NSMutableArray<NSString *> *_outsiders;
     BOOL _checking;
+    BDCompiler *_compiler;
+    BOOL _saysProblem;
+    BOOL _placed;    // the window is where it was, and what changes is kept
 }
 
 #pragma mark Windows
@@ -102,6 +107,9 @@ static NSString *const kSubprojects = @"SUBPROJECTS";
         _project = project;
         _breakpoints = [[BDBreakpoints alloc] initWithFolder:project.folder];
         _index = [[BDIndex alloc] init];
+        _compiler = [[BDCompiler alloc] initWithProject:project];
+        __weak BDProjectWindow *weak = self;
+        _compiler.texts = ^NSDictionary * { return [weak _modifiedTexts]; };
         _editors = [NSMutableDictionary dictionary];
         _symbols = [NSMutableDictionary dictionary];
         _outsiders = [NSMutableArray array];
@@ -111,6 +119,7 @@ static NSString *const kSubprojects = @"SUBPROJECTS";
         [self _makeWindow];
         NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
         [nc addObserver:self selector:@selector(_editorChanged:) name:BDEditorStateDidChangeNotification object:nil];
+        [nc addObserver:self selector:@selector(_placeChanged:) name:BDEditorPlaceDidChangeNotification object:nil];
         [nc addObserver:self selector:@selector(_projectChanged:) name:BDProjectDidChangeNotification object:nil];
         [nc addObserver:self selector:@selector(_projectChanged:) name:BDPreferencesDidChangeNotification object:nil];
         [nc addObserver:self selector:@selector(_activated:) name:NSApplicationDidBecomeActiveNotification object:nil];
@@ -161,8 +170,9 @@ static NSString *const kSubprojects = @"SUBPROJECTS";
     _name = [BDWidgets labelWithText:@"" frame:NSMakeRect(270, 35, 190, 17) alignment:NSRightTextAlignment];
     [_name setAutoresizingMask:NSViewWidthSizable];
     [content addSubview:_name];
-    _note = [BDWidgets labelWithText:@"" frame:NSMakeRect(5, 49, 300, 14) alignment:NSLeftTextAlignment];
+    _note = [BDWidgets labelWithText:@"" frame:NSMakeRect(5, 49, 455, 14) alignment:NSLeftTextAlignment];
     [_note setFont:[NSFont systemFontOfSize:10]];
+    [_note setAutoresizingMask:NSViewWidthSizable];
     [_note setTextColor:[NSColor darkGrayColor]];
     [content addSubview:_note];
     [_tools addObjectsFromArray:@[ _icon, _name, _note ]];
@@ -191,7 +201,62 @@ static NSString *const kSubprojects = @"SUBPROJECTS";
     [self _showView:[self _emptyView]];
     [self _loadCategories];
     [self _showSelection];
+    [self _restorePlace];
 }
+
+// The frame of the window and the height of the browser, of each project; one
+// that was not opened before has those of the last one.
+- (void)_restorePlace {
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSDictionary *own = [defaults dictionaryForKey:@"BDWindowPlaces"][_project.folder];
+    NSDictionary *place = own ?: [defaults dictionaryForKey:@"BDLastWindowPlace"];
+    NSRect r = NSRectFromString(place[@"frame"] ?: @"");
+    NSRect screen = [[NSScreen mainScreen] visibleFrame];
+    if (NSWidth(r) >= 100 && NSHeight(r) >= 100) {
+        NSSize min = [_window minSize];
+        r.size.width = MAX(min.width, MIN(NSWidth(r), NSWidth(screen)));
+        CGFloat top = NSMaxY(r), height = MAX(min.height, MIN(NSHeight(r), NSHeight(screen)));
+        r = NSMakeRect(NSMinX(r), top - height, NSWidth(r), height);
+        if (!own) {    // not over the others
+            CGFloat step = 20 * ([gWindows count] % 6);
+            r = NSOffsetRect(r, step, -step);
+        }
+        // The screen may be a smaller one now.
+        r.origin.x = MAX(NSMinX(screen), MIN(NSMinX(r), NSMaxX(screen) - NSWidth(r)));
+        r.origin.y = MAX(NSMinY(screen), MIN(NSMinY(r), NSMaxY(screen) - height));
+        [_window setFrame:r display:NO];
+    }
+    CGFloat browser = [place[@"browser"] doubleValue];
+    if (browser >= 70) {
+        [_browser setFrameSize:NSMakeSize(NSWidth([_browser frame]), browser)];
+        [self splitView:_split resizeSubviewsWithOldSize:[_split bounds].size];
+    }
+    _placed = YES;
+}
+
+- (void)_placeSoon {
+    if (!_placed) return;
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(_savePlace) object:nil];
+    [self performSelector:@selector(_savePlace) withObject:nil afterDelay:0.3];
+}
+
+- (void)_savePlace {
+    if (!_placed || [_window isMiniaturized]) return;
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSMutableDictionary *places = [([defaults dictionaryForKey:@"BDWindowPlaces"] ?: @{}) mutableCopy];
+    NSString *browser = [_browser superview] ? [NSString stringWithFormat:@"%g", NSHeight([_browser frame])]
+                                             : places[_project.folder][@"browser"] ?: @"";
+    NSDictionary *place = @{ @"frame" : NSStringFromRect([_window frame]), @"browser" : browser };
+    if ([place isEqual:places[_project.folder]]) return;
+    places[_project.folder] = place;
+    [defaults setObject:places forKey:@"BDWindowPlaces"];
+    [defaults setObject:place forKey:@"BDLastWindowPlace"];
+    [defaults synchronize];
+}
+
+- (void)windowDidMove:(NSNotification *)note { if ([note object] == _window) [self _placeSoon]; }
+- (void)windowDidResize:(NSNotification *)note { if ([note object] == _window) [self _placeSoon]; }
+- (void)splitViewDidResizeSubviews:(NSNotification *)note { if ([note object] == _split) [self _placeSoon]; }
 
 // One category at a time, and any number of its files.
 - (void)_loadCategories {
@@ -203,7 +268,7 @@ static NSString *const kSubprojects = @"SUBPROJECTS";
     NSScrollView *empty = [[NSScrollView alloc] initWithFrame:[_editorArea bounds]];
     [empty setHasVerticalScroller:YES];
     [empty setBorderType:NSBezelBorder];
-    [empty setBackgroundColor:[NSColor whiteColor]];
+    [empty setBackgroundColor:[BDTheme current].background];
     [empty setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
     return empty;
 }
@@ -288,6 +353,7 @@ static NSString *const kSubprojects = @"SUBPROJECTS";
         [self _closeTorn:torn];
         return;
     }
+    [self _savePlace];
     for (BDTornWindow *each in [_torn copy]) {
         [self _closeTorn:each];
         [each.window orderOut:nil];
@@ -574,8 +640,29 @@ static NSString *const kSubprojects = @"SUBPROJECTS";
 
 #pragma mark Files
 
-- (void)_say:(NSString *)text { [_note setStringValue:text]; }
+- (void)_say:(NSString *)text {
+    _saysProblem = NO;
+    [_note setStringValue:text];
+}
 - (void)say:(NSString *)text { [self _say:text]; }
+
+// The problem of the line of the insertion point is said under the tool bar.
+- (void)_placeChanged:(NSNotification *)note {
+    if ([note object] != self.editor) return;
+    NSString *problem = [self.editor problemHere];
+    if (problem) {
+        [self _say:problem];
+        _saysProblem = YES;
+    } else if (_saysProblem) {
+        [self _say:@""];
+    }
+}
+
+- (NSDictionary *)_modifiedTexts {
+    NSMutableDictionary *texts = [NSMutableDictionary dictionary];
+    for (BDEditor *editor in [self _modifiedEditors]) if (!editor.rich) texts[editor.path] = [editor.text copy];
+    return texts;
+}
 
 - (BDEditor *)loadFileAtPath:(NSString *)path {
     BDEditor *editor = _editors[path];
@@ -583,6 +670,8 @@ static NSString *const kSubprojects = @"SUBPROJECTS";
         editor = [[BDEditor alloc] initWithPath:path];
         if (editor) {
             editor.breakpoints = _breakpoints;
+    editor.compiler = _compiler;
+            editor.compiler = _compiler;
             _editors[path] = editor;
             [_viewed addObject:editor];
             [_symbols removeObjectForKey:path];
@@ -680,6 +769,8 @@ static NSString *const kSubprojects = @"SUBPROJECTS";
 
 - (void)_projectChanged:(NSNotification *)note {
     if ([[note object] isKindOfClass:[BDProject class]] && [[note object] root] != _project) return;
+    NSScrollView *empty = [[_editorArea subviews] lastObject];
+    if (!_shown && [empty isKindOfClass:[NSScrollView class]]) [empty setBackgroundColor:[BDTheme current].background];
     [_symbols removeAllObjects];
     [self _reloadBrowser];
     [self _showSelection];
@@ -1034,6 +1125,16 @@ static NSString *const kSubprojects = @"SUBPROJECTS";
 - (void)compressWhitespace:(id)sender { [self.editor compressWhitespace]; }
 - (void)expandMessage:(id)sender { if (![self.editor expandMessage]) NSBeep(); }
 
+- (void)completeCode:(id)sender { [self.editor completeCode]; }
+- (void)commentLines:(id)sender { [self.editor commentSelection]; }
+- (void)duplicateLines:(id)sender { [self.editor duplicateSelection]; }
+- (void)moveLinesUp:(id)sender { [self.editor moveSelection:-1]; }
+- (void)moveLinesDown:(id)sender { [self.editor moveSelection:1]; }
+- (void)nextProblem:(id)sender { if (![self.editor goToProblem:1]) NSBeep(); }
+- (void)previousProblem:(id)sender { if (![self.editor goToProblem:-1]) NSBeep(); }
+- (void)fixProblem:(id)sender { if (![self.editor fixProblem]) NSBeep(); }
+- (void)openDefinition:(id)sender { [self _showWhatIs:self.editor.selectedWord]; }
+
 - (void)showManPage:(id)sender {
     NSString *word = self.editor.selectedWord ?: @"";
     word = [BDPanels ask:@"Page:" title:@"Man Page" value:word button:@"Show"];
@@ -1263,9 +1364,12 @@ static NSString *const kSubprojects = @"SUBPROJECTS";
     static NSSet *editing;
     if (!editing) {
         editing = [NSSet setWithArray:[@"closeFile: shiftLeft: shiftRight: indentLines: compressWhitespace: expandMessage: "
+            "completeCode: openDefinition: commentLines: duplicateLines: moveLinesUp: moveLinesDown: "
             "saveFileAs: saveFileTo: tearOff: goToLineNumber: jumpToSelection:" componentsSeparatedByString:@" "]];
     }
     if ([editing containsObject:NSStringFromSelector(action)]) return editor != nil;
+    if (sel_isEqual(action, @selector(nextProblem:)) || sel_isEqual(action, @selector(previousProblem:))) return editor.hasProblems;
+    if (sel_isEqual(action, @selector(fixProblem:))) return editor.canFixProblem;
     if (sel_isEqual(action, @selector(splitView:))) return _shown != nil;
     if (sel_isEqual(action, @selector(renameFile:))) {
         NSArray *files = [self _selectedFiles];

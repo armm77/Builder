@@ -87,6 +87,16 @@ extern NSString *const BDProjectWindowsDidChangeNotification;
 - (void)indentLines:(nullable id)sender;
 - (void)compressWhitespace:(nullable id)sender;
 - (void)expandMessage:(nullable id)sender;
+- (void)completeCode:(nullable id)sender;
+- (void)openDefinition:(nullable id)sender;
+- (void)commentLines:(nullable id)sender;
+- (void)duplicateLines:(nullable id)sender;
+- (void)moveLinesUp:(nullable id)sender;
+- (void)moveLinesDown:(nullable id)sender;
+/// Those found while typing.
+- (void)nextProblem:(nullable id)sender;
+- (void)previousProblem:(nullable id)sender;
+- (void)fixProblem:(nullable id)sender;
 - (void)saveFileAs:(nullable id)sender;
 - (void)saveFileTo:(nullable id)sender;
 - (void)splitView:(nullable id)sender;

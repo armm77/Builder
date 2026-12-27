@@ -11,7 +11,9 @@ This application is intended to be a recreation of **Project Builder** 4.2, crea
 
 * **Projects:** Application, Framework, Library, Loadable Bundle, Palette, Tool, Component and Aggregate, with subprojects inside other ones. Builder writes the `GNUmakefile` from the project.
 * **Browser:** categories, files, and the classes, methods and functions of each file.
-* **Editor:** syntax colors, indentation, undo for each file, two views of a file, windows of its own.
+* **Editor:** syntax colors, indentation, undo for each file, two views of a file, windows of its own; any font, light and dark themes, line numbers, matching brackets, commands for lines.
+* **Completion:** names, messages and their arguments, while you type.
+* **Checking:** errors and warnings while you type, with the fixes that the compiler proposes.
 * **Project Find:** definitions, references, text and regular expressions, with replacing.
 * **Index:** click a name to go to its definition, in the project or in the headers of the system, or to its manual page.
 * **Build:** list of errors and warnings of each file; click one to go to its line.
@@ -88,6 +90,9 @@ Builder/
 │   │                        GNUmakefile of each type of project.
 │   ├── BDProjectWindow      Window of a project: tool bar, browser, editor.
 │   ├── BDEditor             Editor of a file, with its encoding.
+│   ├── BDTheme              Light and dark colors of the text.
+│   ├── BDCompiler           Asks clang for problems and completions.
+│   ├── BDCompletionList     List of what may be written.
 │   ├── BDSource             Symbols, colors and indentation of a source.
 │   ├── BDIndex              Index of the project and of the system headers.
 │   ├── BDProjectPanel       Base of the panels that belong to a project:
@@ -116,6 +121,9 @@ Automatic Reference Counting (`-fobjc-arc`) with libobjc2.
 
 **Makefiles**
 Do not edit a generated `GNUmakefile`: Builder writes it again. Your own settings go in `GNUmakefile.preamble` and your own rules in `GNUmakefile.postamble`.
+
+**Completion and checking**
+`clang` does both, so there is nothing more to install. The options of each file are those that `gmake -n` shows, and the texts not saved are given to it as temporary files. As with a build, the makefiles of the project are read: this begins when a file is changed, not when the project opens.
 
 **Debugging on FreeBSD 15**
 `lldb` calls the wrong `mmap` and cannot evaluate expressions. `DebugHelper/helper.c` is loaded in the debugged program to mend it. Another debugger can be chosen:

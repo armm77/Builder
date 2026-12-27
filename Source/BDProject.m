@@ -261,6 +261,36 @@ static BOOL BDWrite(NSString *text, NSString *path) {
     return project;
 }
 
+#pragma mark Building
+
++ (NSString *)makefilesFolder {
+    NSString *known = [[NSProcessInfo processInfo] environment][@"GNUSTEP_MAKEFILES"];
+    if ([known length]) return known;
+    for (NSString *folder in @[ @"/Developer/Makefiles", @"/usr/NextSpace/Makefiles", @"/usr/local/NextSpace/Makefiles" ]) {
+        if ([[NSFileManager defaultManager] fileExistsAtPath:[folder stringByAppendingPathComponent:@"common.make"]]) return folder;
+    }
+    return nil;
+}
+
++ (NSString *)pathOfBuildTool:(NSString *)tool {
+    NSFileManager *manager = [NSFileManager defaultManager];
+    if ([tool isAbsolutePath]) return [manager isExecutableFileAtPath:tool] ? tool : nil;
+    NSString *path = [[[NSProcessInfo processInfo] environment][@"PATH"] ?: @""
+        stringByAppendingString:@":/usr/local/bin:/usr/bin:/bin"];
+    NSArray *names = @[ tool ];
+#ifdef __linux__
+    // There make is GNU make, and gmake may not be installed.
+    if ([tool isEqualToString:@"gmake"]) names = @[ tool, @"make" ];
+#endif
+    for (NSString *name in names) {
+        for (NSString *folder in [path componentsSeparatedByString:@":"]) {
+            NSString *candidate = [folder stringByAppendingPathComponent:name];
+            if ([folder length] && [manager isExecutableFileAtPath:candidate]) return candidate;
+        }
+    }
+    return nil;
+}
+
 #pragma mark Attributes
 
 - (NSString *)folder { return _folder; }

@@ -28,6 +28,16 @@ typedef NS_ENUM(NSInteger, BDSymbolOrder) { BDSymbolsByPosition, BDSymbolsByName
 + (NSString *)indentUnit;
 + (BOOL)indentsWithTabs;
 + (BOOL)coloursSyntax;
+/// Of the text: a name of BDTheme.
++ (NSString *)themeName;
++ (BOOL)showsLineNumbers;
++ (BOOL)showsCurrentLine;
+/// And the bracket that matches the one at the insertion point.
++ (BOOL)showsUsesOfWord;
+/// While typing.
++ (BOOL)completesCode;
++ (BOOL)checksSyntax;
++ (BOOL)closesBrackets;
 + (BOOL)savesBeforeBuilding;
 + (BDSymbolOrder)symbolOrder;
 /// The files of a project are indexed when it is opened.
@@ -35,6 +45,8 @@ typedef NS_ENUM(NSInteger, BDSymbolOrder) { BDSymbolsByPosition, BDSymbolsByName
 /// And the headers of the system, to find what is not of the project.
 + (BOOL)indexesHeaders;
 + (void)showPanel;
+/// The one chosen in the Font panel, when it was opened from the preferences.
++ (void)takeFontFrom:(NSFontManager *)manager;
 @end
 
 NS_ASSUME_NONNULL_END

@@ -78,6 +78,12 @@ static NSMenu *BDMenu(NSMenu *parent, NSString *title, NSArray *items) {
     BDMenu(edit, @"Indentation", @[
         @[ @"Indent", @"indentLines:", @"i" ], @[ @"Shift Left", @"shiftLeft:", @"[" ], @[ @"Shift Right", @"shiftRight:", @"]" ],
         @[ @"Compress Whitespace", @"compressWhitespace:", @"{" ], @[ @"Expand Message Expression", @"expandMessage:", @"}" ] ]);
+    BDMenu(edit, @"Code", @[
+        @[ @"Complete", @"completeCode:", @"'" ], @[ @"Open Definition", @"openDefinition:", @"G" ],
+        @[ @"Comment", @"commentLines:", @"k" ], @[ @"Duplicate", @"duplicateLines:", @"K" ],
+        @[ @"Move Up", @"moveLinesUp:", @"U" ], @[ @"Move Down", @"moveLinesDown:", @"J" ],
+        @[ @"Next Problem", @"nextProblem:", @"." ], @[ @"Previous Problem", @"previousProblem:", @"," ],
+        @[ @"Fix Problem", @"fixProblem:", @"=" ] ]);
     [edit addItemWithTitle:@"Spelling..." action:@selector(showGuessPanel:) keyEquivalent:@""];
     [edit addItemWithTitle:@"Check Spelling" action:@selector(checkSpelling:) keyEquivalent:@";"];
 
@@ -174,6 +180,7 @@ static NSMenu *BDMenu(NSMenu *parent, NSString *title, NSArray *items) {
 
 - (void)showInfoPanel:(id)sender { [[BDInfoPanel sharedInfoPanel] show]; }
 - (void)showPreferences:(id)sender { [BDPreferences showPanel]; }
+- (void)takeCodeFont:(id)sender { [BDPreferences takeFontFrom:sender]; }
 // NEXTSPACE's help panel reads Help/TableOfContents.rtf and the articles in
 // Help/Tasks (made from HelpSource/help.txt by "gmake help").
 - (void)showBuilderHelp:(id)sender { [[NXTHelpPanel sharedHelpPanel] makeKeyAndOrderFront:sender]; }

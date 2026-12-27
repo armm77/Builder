@@ -11,17 +11,21 @@
 */
 
 #import "BDPreferences.h"
+#import "BDTheme.h"
 #import "BDWidgets.h"
 
 NSString *const BDPreferencesDidChangeNotification = @"BDPreferencesDidChangeNotification";
 
+static NSString *const kOtherFont = @"Other...";
+
 @implementation BDPreferences {
     NSPanel *_panel;
-    NSPopUpButton *_pages, *_fonts;
+    NSPopUpButton *_pages, *_fonts, *_theme;
     NSMutableArray<NSView *> *_pageViews;
     NSTextField *_size, *_width;
     NSMatrix *_indent, *_order;
     NSButton *_colours, *_save, *_opening, *_headers;
+    NSArray<NSButton *> *_code;    // in the order of BDCodeKeys
 }
 
 + (void)initialize {
@@ -30,6 +34,8 @@ NSString *const BDPreferencesDidChangeNotification = @"BDPreferencesDidChangeNot
     [[NSUserDefaults standardUserDefaults] registerDefaults:@{
         @"BDFontName" : [font fontName] ?: @"Courier", @"BDFontSize" : @([font pointSize] ?: 12),
         @"BDIndentWidth" : @4, @"BDIndentWithTabs" : @NO, @"BDColourSyntax" : @YES,
+        @"BDTheme" : @"Light", @"BDLineNumbers" : @YES, @"BDCurrentLine" : @YES, @"BDUsesOfWord" : @YES,
+        @"BDCompletesCode" : @YES, @"BDChecksSyntax" : @YES, @"BDClosesBrackets" : @YES,
         @"BDSaveBeforeBuilding" : @NO, @"BDSymbolOrder" : @0,
         @"BDIndexOnOpening" : @YES, @"BDIndexHeaders" : @YES }];
 }
@@ -48,13 +54,28 @@ static NSUserDefaults *BDDefaults(void) { return [NSUserDefaults standardUserDef
                                                          startingAtIndex:0];
 }
 + (BOOL)coloursSyntax { return [BDDefaults() boolForKey:@"BDColourSyntax"]; }
++ (NSString *)themeName { return [BDDefaults() stringForKey:@"BDTheme"]; }
++ (BOOL)showsLineNumbers { return [BDDefaults() boolForKey:@"BDLineNumbers"]; }
++ (BOOL)showsCurrentLine { return [BDDefaults() boolForKey:@"BDCurrentLine"]; }
++ (BOOL)showsUsesOfWord { return [BDDefaults() boolForKey:@"BDUsesOfWord"]; }
++ (BOOL)completesCode { return [BDDefaults() boolForKey:@"BDCompletesCode"]; }
++ (BOOL)checksSyntax { return [BDDefaults() boolForKey:@"BDChecksSyntax"]; }
++ (BOOL)closesBrackets { return [BDDefaults() boolForKey:@"BDClosesBrackets"]; }
 + (BOOL)savesBeforeBuilding { return [BDDefaults() boolForKey:@"BDSaveBeforeBuilding"]; }
 + (BOOL)indexesOnOpening { return [BDDefaults() boolForKey:@"BDIndexOnOpening"]; }
 + (BOOL)indexesHeaders { return [BDDefaults() boolForKey:@"BDIndexHeaders"]; }
 + (BDSymbolOrder)symbolOrder { return [BDDefaults() integerForKey:@"BDSymbolOrder"]; }
 
+static NSArray *BDCodeKeys(void) {
+    return @[ @"BDCompletesCode", @"BDChecksSyntax", @"BDClosesBrackets",
+              @"BDLineNumbers", @"BDCurrentLine", @"BDUsesOfWord" ];
+}
+
+static BDPreferences *shared;
+
++ (void)takeFontFrom:(NSFontManager *)manager { [shared _takeFontFrom:manager]; }
+
 + (void)showPanel {
-    static BDPreferences *shared;
     if (!shared) shared = [[self alloc] init];
     [shared _show];
 }
@@ -110,58 +131,127 @@ static NSUserDefaults *BDDefaults(void) { return [NSUserDefaults standardUserDef
     BDFlippedView *content = [[BDFlippedView alloc] initWithFrame:r];
     [_panel setContentView:content];
     _pages = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(74, 8, 160, 20) pullsDown:NO];
-    [_pages addItemsWithTitles:@[ @"Editing", @"Building", @"Browser", @"Indexing" ]];
+    [_pages addItemsWithTitles:@[ @"Editing", @"Code", @"Building", @"Browser", @"Indexing" ]];
     [_pages setTarget:self];
     [_pages setAction:@selector(_showPage:)];
     [content addSubview:_pages];
     [content addSubview:[BDWidgets lineAt:35 width:308]];
 
     _pageViews = [NSMutableArray array];
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 5; i++) {
         BDFlippedView *page = [[BDFlippedView alloc] initWithFrame:NSMakeRect(0, 40, 308, 238)];
         [content addSubview:page];
         [_pageViews addObject:page];
     }
 
-    NSView *in = [[self _boxWithTitle:@"Text" frame:NSMakeRect(34, 8, 240, 92) in:_pageViews[0]] contentView];
-    [in addSubview:[BDWidgets labelWithText:@"Font:" frame:NSMakeRect(2, 45, 40, 17) alignment:NSRightTextAlignment]];
-    _fonts = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(46, 44, 182, 20) pullsDown:NO];
+    NSView *in = [[self _boxWithTitle:@"Text" frame:NSMakeRect(34, 8, 240, 122) in:_pageViews[0]] contentView];
+    [in addSubview:[BDWidgets labelWithText:@"Font:" frame:NSMakeRect(2, 75, 44, 17) alignment:NSRightTextAlignment]];
+    _fonts = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(50, 74, 178, 20) pullsDown:NO];
     NSArray *names = [[[NSFontManager sharedFontManager] availableFontNamesWithTraits:NSFixedPitchFontMask]
         sortedArrayUsingSelector:@selector(compare:)];
+    // Without those of the X server for the pointer, that have no letters.
+    names = [names filteredArrayUsingPredicate:
+        [NSPredicate predicateWithFormat:@"NOT (SELF ENDSWITH '.pcf') AND SELF != 'Cursor'"]];
     NSString *current = [[BDPreferences font] fontName];
     if (![names containsObject:current]) names = [@[ current ] arrayByAddingObjectsFromArray:names ?: @[]];
-    [_fonts addItemsWithTitles:names];
+    // Those of a fixed width are at hand; the others, in the Font panel.
+    [_fonts addItemsWithTitles:[names arrayByAddingObject:kOtherFont]];
     [_fonts setTarget:self];
-    [_fonts setAction:@selector(_changed:)];
+    [_fonts setAction:@selector(_fontPicked:)];
     [in addSubview:_fonts];
-    [in addSubview:[BDWidgets labelWithText:@"Size:" frame:NSMakeRect(2, 12, 40, 17) alignment:NSRightTextAlignment]];
-    _size = [self _fieldWithFrame:NSMakeRect(46, 11, 40, 21)];
+    [in addSubview:[BDWidgets labelWithText:@"Size:" frame:NSMakeRect(2, 44, 44, 17) alignment:NSRightTextAlignment]];
+    _size = [self _fieldWithFrame:NSMakeRect(50, 43, 36, 21)];
     [in addSubview:_size];
-    _colours = [self _switchWithTitle:@"Color the syntax" frame:NSMakeRect(98, 12, 130, 18)];
+    _colours = [self _switchWithTitle:@"Color the syntax" frame:NSMakeRect(98, 44, 130, 18)];
     [in addSubview:_colours];
+    [in addSubview:[BDWidgets labelWithText:@"Theme:" frame:NSMakeRect(2, 12, 44, 17) alignment:NSRightTextAlignment]];
+    _theme = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(50, 11, 178, 20) pullsDown:NO];
+    [_theme addItemsWithTitles:[BDTheme names]];
+    [_theme setTarget:self];
+    [_theme setAction:@selector(_changed:)];
+    [in addSubview:_theme];
 
-    in = [[self _boxWithTitle:@"Indentation" frame:NSMakeRect(34, 112, 240, 84) in:_pageViews[0]] contentView];
+    in = [[self _boxWithTitle:@"Indentation" frame:NSMakeRect(34, 142, 240, 84) in:_pageViews[0]] contentView];
     [in addSubview:[BDWidgets labelWithText:@"Width:" frame:NSMakeRect(2, 24, 44, 17) alignment:NSRightTextAlignment]];
     _width = [self _fieldWithFrame:NSMakeRect(50, 23, 36, 21)];
     [in addSubview:_width];
     _indent = [self _radiosWithTitles:@[ @"With spaces", @"With tabs" ] frame:NSMakeRect(110, 14, 118, 36)];
     [in addSubview:_indent];
 
-    in = [[self _boxWithTitle:@"Before Building" frame:NSMakeRect(34, 8, 240, 52) in:_pageViews[1]] contentView];
+    NSMutableArray *code = [NSMutableArray array];
+    in = [[self _boxWithTitle:@"While Typing" frame:NSMakeRect(34, 8, 240, 92) in:_pageViews[1]] contentView];
+    for (NSString *title in @[ @"Complete the code", @"Check the syntax", @"Close brackets and quotes" ]) {
+        [code addObject:[self _switchWithTitle:title frame:NSMakeRect(14, 48 - 19 * (CGFloat)[code count], 210, 18)]];
+        [in addSubview:[code lastObject]];
+    }
+    in = [[self _boxWithTitle:@"Show" frame:NSMakeRect(34, 112, 240, 92) in:_pageViews[1]] contentView];
+    for (NSString *title in @[ @"Line numbers", @"The current line", @"Matching brackets and words" ]) {
+        [code addObject:[self _switchWithTitle:title frame:NSMakeRect(14, 48 - 19 * (CGFloat)([code count] - 3), 210, 18)]];
+        [in addSubview:[code lastObject]];
+    }
+    _code = code;
+
+    in = [[self _boxWithTitle:@"Before Building" frame:NSMakeRect(34, 8, 240, 52) in:_pageViews[2]] contentView];
     _save = [self _switchWithTitle:@"Save the files without asking" frame:NSMakeRect(14, 9, 210, 18)];
     [in addSubview:_save];
 
-    in = [[self _boxWithTitle:@"Sort Symbols In Browser By" frame:NSMakeRect(34, 8, 240, 86) in:_pageViews[2]] contentView];
+    in = [[self _boxWithTitle:@"Sort Symbols In Browser By" frame:NSMakeRect(34, 8, 240, 86) in:_pageViews[3]] contentView];
     _order = [self _radiosWithTitles:@[ @"File position", @"Symbol name", @"Symbol type and name" ]
                                frame:NSMakeRect(14, 8, 210, 54)];
     [in addSubview:_order];
-    in = [[self _boxWithTitle:@"Indexing" frame:NSMakeRect(34, 8, 240, 72) in:_pageViews[3]] contentView];
+    in = [[self _boxWithTitle:@"Indexing" frame:NSMakeRect(34, 8, 240, 72) in:_pageViews[4]] contentView];
     _opening = [self _switchWithTitle:@"Index a project when it opens" frame:NSMakeRect(14, 28, 210, 18)];
     [in addSubview:_opening];
     _headers = [self _switchWithTitle:@"Index the system headers too" frame:NSMakeRect(14, 9, 210, 18)];
     [in addSubview:_headers];
     [_panel center];
     [self _showPage:nil];
+}
+
+#pragma mark The font
+
+- (void)_selectFont {
+    NSString *name = [[BDPreferences font] fontName];
+    if ([_fonts indexOfItemWithTitle:name] < 0) [_fonts insertItemWithTitle:name atIndex:0];
+    [_fonts selectItemWithTitle:name];
+}
+
+- (void)_fontPicked:(id)sender {
+    if (![[_fonts titleOfSelectedItem] isEqualToString:kOtherFont]) {
+        [self _changed:sender];
+        return;
+    }
+    [self _selectFont];
+    // What is chosen there comes here, until another window is used: the panel
+    // is also that of the files of rich text.
+    NSFontManager *manager = [NSFontManager sharedFontManager];
+    [manager setSelectedFont:[BDPreferences font] isMultiple:NO];
+    [manager setAction:@selector(takeCodeFont:)];
+    [manager orderFrontFontPanel:self];
+    NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
+    [nc removeObserver:self];
+    [nc addObserver:self selector:@selector(_windowUsed:) name:NSWindowDidBecomeKeyNotification object:nil];
+    [nc addObserver:self selector:@selector(_leaveFonts) name:NSWindowWillCloseNotification
+             object:[manager fontPanel:YES]];
+}
+
+- (void)_windowUsed:(NSNotification *)note {
+    if ([note object] != _panel && [note object] != [[NSFontManager sharedFontManager] fontPanel:YES]) [self _leaveFonts];
+}
+
+- (void)_leaveFonts {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [[NSFontManager sharedFontManager] setAction:@selector(changeFont:)];
+}
+
+- (void)_takeFontFrom:(NSFontManager *)manager {
+    NSFont *font = [manager convertFont:[BDPreferences font]];
+    if (!font) return;
+    [BDDefaults() setObject:[font fontName] forKey:@"BDFontName"];
+    [BDDefaults() setInteger:(NSInteger)[font pointSize] forKey:@"BDFontSize"];
+    [self _selectFont];
+    [_size setIntegerValue:(NSInteger)[font pointSize]];
+    [self _changed:nil];
 }
 
 - (void)_showPage:(id)sender {
@@ -173,7 +263,7 @@ static NSUserDefaults *BDDefaults(void) { return [NSUserDefaults standardUserDef
 - (void)_show {
     if (!_panel) [self _makePanel];
     NSFont *font = [BDPreferences font];
-    [_fonts selectItemWithTitle:[font fontName]];
+    [self _selectFont];
     [_size setIntegerValue:(NSInteger)[font pointSize]];
     [_width setIntegerValue:[BDPreferences indentWidth]];
     [_indent selectCellAtRow:[BDPreferences indentsWithTabs] ? 1 : 0 column:0];
@@ -182,6 +272,10 @@ static NSUserDefaults *BDDefaults(void) { return [NSUserDefaults standardUserDef
     [_save setState:[BDPreferences savesBeforeBuilding] ? NSOnState : NSOffState];
     [_opening setState:[BDPreferences indexesOnOpening] ? NSOnState : NSOffState];
     [_headers setState:[BDPreferences indexesHeaders] ? NSOnState : NSOffState];
+    [_theme selectItemWithTitle:[BDTheme current].name];
+    for (NSUInteger i = 0; i < [_code count]; i++) {
+        [_code[i] setState:[BDDefaults() boolForKey:BDCodeKeys()[i]] ? NSOnState : NSOffState];
+    }
     [_panel makeKeyAndOrderFront:nil];
 }
 
@@ -195,11 +289,14 @@ static NSUserDefaults *BDDefaults(void) { return [NSUserDefaults standardUserDef
     [defaults setBool:[_indent selectedRow] == 1 forKey:@"BDIndentWithTabs"];
     [defaults setInteger:MAX(0, [_order selectedRow]) forKey:@"BDSymbolOrder"];
     [defaults setBool:[_colours state] == NSOnState forKey:@"BDColourSyntax"];
+    if ([_theme titleOfSelectedItem]) [defaults setObject:[_theme titleOfSelectedItem] forKey:@"BDTheme"];
+    for (NSUInteger i = 0; i < [_code count]; i++) [defaults setBool:[_code[i] state] == NSOnState forKey:BDCodeKeys()[i]];
     [defaults setBool:[_save state] == NSOnState forKey:@"BDSaveBeforeBuilding"];
     [defaults setBool:[_opening state] == NSOnState forKey:@"BDIndexOnOpening"];
     [defaults setBool:[_headers state] == NSOnState forKey:@"BDIndexHeaders"];
     [_size setIntegerValue:(NSInteger)[[BDPreferences font] pointSize]];
     [_width setIntegerValue:[BDPreferences indentWidth]];
+    [defaults synchronize];
     [[NSNotificationCenter defaultCenter] postNotificationName:BDPreferencesDidChangeNotification object:nil];
 }
 

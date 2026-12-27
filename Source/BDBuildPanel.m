@@ -252,37 +252,15 @@
 - (void)_run:(NSArray *)arguments {
     BDProject *project = _owner.project;
     [project updateMakefiles];
-    NSFileManager *manager = [NSFileManager defaultManager];
     NSMutableDictionary *environment = [[[NSProcessInfo processInfo] environment] mutableCopy];
-    for (NSString *folder in @[ @"/Developer/Makefiles", @"/usr/NextSpace/Makefiles", @"/usr/local/NextSpace/Makefiles" ]) {
-        if ([environment[@"GNUSTEP_MAKEFILES"] length]) break;
-        if ([manager fileExistsAtPath:[folder stringByAppendingPathComponent:@"common.make"]]) {
-            environment[@"GNUSTEP_MAKEFILES"] = folder;
-        }
-    }
+    if ([BDProject makefilesFolder]) environment[@"GNUSTEP_MAKEFILES"] = [BDProject makefilesFolder];
     // The messages of the compiler are read: without colours, and in English.
     environment[@"LC_ALL"] = @"C";
     environment[@"TERM"] = @"dumb";
 
-    NSString *tool = [project buildTool];
-    if (![tool isAbsolutePath]) {
-        NSString *found = nil;
-        NSString *path = [environment[@"PATH"] ?: @"" stringByAppendingString:@":/usr/local/bin:/usr/bin:/bin"];
-        NSArray *names = @[ tool ];
-#ifdef __linux__
-        // There make is GNU make, and gmake may not be installed.
-        if ([tool isEqualToString:@"gmake"]) names = @[ tool, @"make" ];
-#endif
-        for (NSString *name in names) {
-            for (NSString *folder in [path componentsSeparatedByString:@":"]) {
-                NSString *candidate = [folder stringByAppendingPathComponent:name];
-                if (!found && [folder length] && [manager isExecutableFileAtPath:candidate]) found = candidate;
-            }
-        }
-        tool = found ?: tool;
-    }
-    if (![manager isExecutableFileAtPath:tool]) {
-        NXTRunAlertPanel(@"Build", @"The build tool %@ was not found.", @"OK", nil, nil, tool);
+    NSString *tool = [BDProject pathOfBuildTool:[project buildTool]];
+    if (!tool) {
+        NXTRunAlertPanel(@"Build", @"The build tool %@ was not found.", @"OK", nil, nil, [project buildTool]);
         return;
     }
 

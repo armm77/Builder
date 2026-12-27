@@ -37,7 +37,23 @@ A new line begins under the text of the one before. The commands of Edit > Inden
 
 Edit > Find looks for text in the file. Line Number goes to a line, and Man Page shows the page of the manual of a function.
 
-Info > Preferences sets the font, the width of the indentation and whether it has tabs, and the colors.
+Info > Preferences sets the font, the width of the indentation and whether it has tabs, the colors, and a light or a dark theme for the text. The list of fonts has those of a fixed width; Other opens the Font panel, with all of them.
+
+The commands of Edit > Code comment the lines of the selection, duplicate them, and move them up and down.
+* Code | Completing and checking code
+While you type, a list shows what may follow: names, and the messages of an object after a space. Choose with the arrows and press Return or Tab; Escape closes it. Escape, or Edit > Code > Complete, also shows it at any time.
+
+The arguments still to be written are marked. The first one is selected: type it, and press Tab to go to the next one.
+
+When you stop typing, the compiler reads the file, with the changes of all the files though they are not saved. What is wrong is underlined, in one color for errors and in another for warnings, and the message is beside the line and under the tool bar.
+
+Edit > Code > Next Problem and Previous Problem go from one to another. Fix Problem writes what the compiler proposes, when it proposes something.
+
+Open Definition goes to where the name at the insertion point is defined.
+
+A bracket or a quote is closed as it is opened; type the closing one, or go past it. The bracket that matches the one at the insertion point is marked, and so are the other uses of a word.
+
+A file is checked and completed when it is of the project, with the options of its makefiles. The Code page of Preferences turns off what you do not want, and the line numbers.
 * Find | Finding in the project
 The Project Find panel looks in all the files of the project. Definitions finds where a class, method, function, type or macro is defined; References, where a name is used, without comments and strings; Text, any text; and Regular Expr, a regular expression.
 

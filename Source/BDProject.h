@@ -36,6 +36,11 @@ extern NSString *const BDProjectDidChangeNotification;
 + (nullable NSString *)suitcaseOfCategory:(NSString *)category;
 + (NSString *)categoryForFile:(NSString *)name;
 
+/// Where gnustep-make is; nil when it is not found.
++ (nullable NSString *)makefilesFolder;
+/// It is looked for in the PATH; nil when it is not there.
++ (nullable NSString *)pathOfBuildTool:(NSString *)tool;
+
 @property (nonatomic, readonly, copy) NSString *folder;
 @property (nonatomic, readonly) NSMutableDictionary *attributes;
 @property (nonatomic, readonly) NSString *name;

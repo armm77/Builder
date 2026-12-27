@@ -16,11 +16,13 @@
 #import <AppKit/AppKit.h>
 #import "BDSource.h"
 
-@class BDBreakpoints;
+@class BDCompiler, BDBreakpoints;
 
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const BDEditorStateDidChangeNotification;
+/// The insertion point, or the problems found, are others.
+extern NSString *const BDEditorPlaceDidChangeNotification;
 
 @interface BDEditor : NSObject <NSTextViewDelegate>
 
@@ -74,6 +76,26 @@ extern NSString *const BDEditorStateDidChangeNotification;
 
 /// Those of its project, shown in a margin at the left while the debugger is on.
 @property (nonatomic, strong, nullable) BDBreakpoints *breakpoints;
+
+/// What checks and completes the code; that of its project.
+@property (nonatomic, weak, nullable) BDCompiler *compiler;
+/// Those that the compiler has found in the text as it is now.
+@property (nonatomic, readonly) BOOL hasProblems;
+/// The message of the one in the line of the insertion point.
+@property (nonatomic, readonly, nullable) NSString *problemHere;
+/// Goes to the next one, or with -1 to the previous one.
+- (BOOL)goToProblem:(NSInteger)step;
+@property (nonatomic, readonly) BOOL canFixProblem;
+/// Does what the compiler proposes for that one.
+- (BOOL)fixProblem;
+/// Shows what may be written at the insertion point.
+- (void)completeCode;
+
+/// The marks of a comment, for the lines of the selection; or removes them.
+- (void)commentSelection;
+- (void)duplicateSelection;
+/// The lines of the selection go before the previous one, or with 1 after the next one.
+- (void)moveSelection:(NSInteger)step;
 
 - (void)replaceRange:(NSRange)range withString:(NSString *)string;
 - (void)shiftSelection:(BOOL)right;
