@@ -74,6 +74,8 @@ extern NSString *const BDProjectDidChangeNotification;
 - (nullable NSString *)categoryOfFile:(NSString *)file;
 /// Copies it into the project when it is outside; returns the name it has there.
 - (nullable NSString *)addFileAtPath:(NSString *)path error:(NSString *_Nullable *_Nonnull)error;
+// The suggested category counts when the extension does not decide it.
+- (nullable NSString *)addFileAtPath:(NSString *)path category:(nullable NSString *)suggested error:(NSString *_Nullable *_Nonnull)error;
 - (void)removeFile:(NSString *)file;
 /// A new file; a class gets its .h too.
 - (nullable NSString *)createFileNamed:(NSString *)name withHeader:(BOOL)header

@@ -1276,7 +1276,7 @@ static NSString *const kSubprojects = @"SUBPROJECTS";
     NSString *last = nil;
     for (NSString *path in [panel filenames]) {
         NSString *problem = nil;
-        NSString *name = [project addFileAtPath:path error:&problem];
+        NSString *name = [project addFileAtPath:path category:[self _selectedCategory] error:&problem];
         if (!name) NXTRunAlertPanel(@"Add Files", @"%@", @"OK", nil, nil, problem);
         else last = name;
     }

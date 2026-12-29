@@ -456,7 +456,14 @@ static BOOL BDWrite(NSString *text, NSString *path) {
 }
 
 - (NSString *)addFileAtPath:(NSString *)path error:(NSString **)error {
+    return [self addFileAtPath:path category:nil error:error];
+}
+
+- (NSString *)addFileAtPath:(NSString *)path category:(NSString *)suggested error:(NSString **)error {
     NSString *category = [BDProject categoryForFile:path];
+    // A page or a text can be a resource or not: the person says it by selecting where it goes.
+    NSArray *loose = @[ @"OTHER_RESOURCES", @"HELP_RESOURCES", @"OTHER_SOURCES" ];
+    if ([loose containsObject:category] && [loose containsObject:suggested ?: @""]) category = suggested;
     NSString *name = [path lastPathComponent];
     if ([category isEqualToString:@"FRAMEWORKS"] || [category isEqualToString:@"OTHER_LIBS"]) {
         [self _insertFile:name category:category];
